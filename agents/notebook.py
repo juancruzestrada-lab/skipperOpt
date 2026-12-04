@@ -71,7 +71,8 @@ def format_point(x_norm, param_cfgs) -> str:
 
 
 def make_entry(records, param_cfgs, module, amplifier, optimizer, config_name,
-               t_start, t_end, x0=None, y0=None, lessons="", status=""):
+               t_start, t_end, x0=None, y0=None, lessons="", status="",
+               evaluator=""):
     """
     Header and body of the entry for one run.
 
@@ -80,6 +81,8 @@ def make_entry(records, param_cfgs, module, amplifier, optimizer, config_name,
     x0, y0  : warm-start measurements, if the run was resumed
     lessons : Claude's analysis (Claude runs), appended after the facts
     status  : e.g. "interrupted (OverloadedError)"
+    evaluator: how F was computed, when it is not the default formula
+               (F values from different evaluators are not comparable)
     """
     xs = [list(x) for x in (x0 or [])] + [r["x"] for r in records]
     ys = [float(y) for y in (y0 or [])] + [r["F"] for r in records]
@@ -99,6 +102,7 @@ def make_entry(records, param_cfgs, module, amplifier, optimizer, config_name,
     facts.append("- " + "; ".join(x for x in (
         f"Optimizer: {optimizer}",
         f"config: {config_name}" if config_name else "",
+        f"objective: {evaluator}" if evaluator else "",
         f"images {images[0]} to {images[-1]}" if images else "",
         span,
         f"resumed from {len(x0)} earlier measurements" if x0 else "",

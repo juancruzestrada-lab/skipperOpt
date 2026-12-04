@@ -41,6 +41,7 @@ from . import protocol
 from .acquisition import AcquisitionAgent
 from .base import AgentHandle
 from .objective import ObjectiveAgent
+from .evaluators import describe_evaluator
 
 
 class OptimizerAgent:
@@ -97,12 +98,15 @@ class OptimizerAgent:
         """Append this run's entry to the lab notebook (never raises)."""
         if not self.notebook_path or not self.records:
             return
+        obj_cfg = self.cfg["objective"]
+        evaluator = ("" if obj_cfg.get("evaluator", "formula") == "formula"
+                     else describe_evaluator(obj_cfg))
         try:
             header, body = nb.make_entry(
                 self.records, self.param_cfgs, self.module, self.amplifier,
                 self.opt_cfg["type"], self.config_name, self.t_start,
                 datetime.now(), x0=self.x0, y0=self.y0, lessons=lessons,
-                status=status)
+                status=status, evaluator=evaluator)
             nb.append_notebook_entry(self.notebook_path, header, body)
             print(f"\nLab notebook entry added to {self.notebook_path}:\n"
                   f"## {header}\n\n{body}")
@@ -165,7 +169,8 @@ class OptimizerAgent:
             self.objective = AgentHandle(
                 ctx, ObjectiveAgent,
                 {"cfg": self.cfg, "amplifier": self.amplifier,
-                 "output_directory": output_directory}, log)
+                 "output_directory": output_directory,
+                 "run_name": file_name[:-4]}, log)
             self.objective.wait_ready()
 
             # ----------------------------------------------------------

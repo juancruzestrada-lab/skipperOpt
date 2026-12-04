@@ -135,6 +135,19 @@ def _describe_parameters(param_cfgs: list) -> str:
 
 
 def _describe_objective(obj_cfg: dict) -> str:
+    kind = obj_cfg.get("evaluator", "formula")
+    if kind == "claude":
+        criterion = obj_cfg.get("claude", {}).get("criterion", "").strip()
+        return ("F is a score from 0 (best) to 10 (worst) given by a separate "
+                "Claude image evaluator, which looks at each image and judges "
+                f"it against this criterion from the operator: \"{criterion}\" "
+                "Its short observation of each image is in the note column. "
+                "The scores are judgments: treat differences of about 1 as "
+                "noise unless the image statistics agree.")
+    if kind != "formula":
+        return (f"F is computed from each image by the operator's function "
+                f"{kind}; lower is better. When it adds a note about an image, "
+                "the note is in the note column.")
     text = ("F = min(|noise_overscan / gain|, max_baseline) + penalties, "
             f"with max_baseline = {obj_cfg.get('max_baseline', 1000)}. "
             "This is approximately the read noise in units of the LED "
@@ -171,6 +184,9 @@ def _history_table(Xi, yi, stats, param_cfgs, n_prior) -> str:
     stat_keys = ["noise_overscan", "noise_active", "charge_overscan",
                  "charge_active", "gain"]
     header = ["#"] + names + ["F"] + stat_keys
+    notes = any(st.get("note") for st in stats)
+    if notes:
+        header.append("note")
     rows = [" | ".join(header)]
     for i, (x, y) in enumerate(zip(Xi, yi)):
         phys = [round(bo.from_normalized(v, *p["bounds"]), p.get("precision", 2))
@@ -179,6 +195,8 @@ def _history_table(Xi, yi, stats, param_cfgs, n_prior) -> str:
         st = stats[j] if 0 <= j < len(stats) else {}
         cells = [str(i + 1)] + [str(v) for v in phys] + [f"{y:.5g}"]
         cells += [f"{st[k]:.4g}" if k in st else "-" for k in stat_keys]
+        if notes:
+            cells.append(" ".join(str(st.get("note", "-")).replace("|", "/").split()))
         rows.append(" | ".join(cells))
     return "\n".join(rows)
 

@@ -30,8 +30,10 @@ OptimizerAgent   ◄── image_path          expose → set parameters → rea
 - **AcquisitionAgent** (`agents/acquisition.py`) is the only one that touches
   hardware. Each request: expose, set the parameters, read out, and report
   the new image path.
-- **ObjectiveAgent** (`agents/objective.py`) computes F from that image with
-  `image_analysis`, and also returns the image statistics (noise, charge, gain).
+- **ObjectiveAgent** (`agents/objective.py`) reads that image, computes the
+  image statistics (noise, charge, gain) and hands the image itself to the
+  evaluator chosen in the config, which returns F (see "How images are
+  scored" below). The default is the original formula from `image_analysis`.
 - **OptimizerAgent** (`agents/optimizer.py`) runs `gp_minimize` (or forest /
   gbrt / dummy) through `bo_core` exactly as before. The function skopt calls
   just sends one request to each of the other two agents.
@@ -142,6 +144,47 @@ can be exposed as tools to a Claude agent (e.g. via the Claude Agent SDK)
 without changing the agents, for example a supervisor that reads the
 `stats` from each evaluation and flags bad images before they reach the
 optimizer.
+
+## How images are scored
+
+`"objective": {"evaluator": ...}` chooses how the objective agent turns
+each image into F (lower is better). Any optimizer, GP or Claude, works
+with any evaluator. Code: `agents/evaluators.py`.
+
+- `"formula"` (default; also when `"evaluator"` is absent): the original
+  F = min(|noise_overscan / gain|, max_baseline) + penalties.
+- `"claude"`: Claude looks at each image and scores it from 0 (best) to 10
+  against a criterion you write in plain words:
+
+  ```json
+  "objective": {
+      "evaluator": "claude",
+      "claude": {
+          "criterion": "A bright, uniform flat field from the LED ...",
+          "model": "claude-opus-5-5",
+          "effort": "high",
+          "reference": true
+      }
+  }
+  ```
+
+  Claude sees a picture of the image (overscan subtracted, active and
+  overscan regions marked, column profile), the best-scored image so far
+  as a reference on the same scale (`"reference": true`), the image
+  statistics, and its own scores of the earlier images, so the scale stays
+  consistent. Each score and a one-line observation go to
+  `<run>_claude_evaluations.jsonl`, the pictures to `claude_eval/`, and the
+  observation reaches the Claude optimizer with the measurement. About
+  $0.01-0.03 per image. `config_claude_eval.json` is a complete example
+  (GP optimizer, 6 parameters; replace the example criterion).
+  Code: `agents/claude_evaluator.py`.
+- `"my_eval.py:score"` (or `"module:score"`): your own Python function
+  `score(image, stats, cfg)`, with `image` the amplifier's 2D array (raw
+  ADU), `stats` the image statistics, and `cfg` the `"objective"` section.
+  It returns F, or a dict with `"F"` and an optional `"note"`.
+
+F values from different evaluators are not comparable; the logbook entry
+says which evaluator a run used when it is not the formula.
 
 ## Optimized parameters
 

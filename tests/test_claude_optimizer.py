@@ -276,7 +276,7 @@ def test_warm_start_skips_initial_design():
 
 
 def run_claude_campaign(tmp_path, n_calls, extra_env=None, resume=None,
-                        optimizer=None):
+                        optimizer=None, objective=None):
     with open(os.path.join(REPO, "config_skipper.json")) as f:
         cfg = json.load(f)
     fake_hw = os.path.join(REPO, "tests", "fake_hw")
@@ -286,6 +286,7 @@ def run_claude_campaign(tmp_path, n_calls, extra_env=None, resume=None,
     cfg["optimizer"] = {"type": "claude", "n_calls": n_calls,
                         "n_initial_points": 4, "random_state": 15,
                         **(optimizer or {})}
+    cfg["objective"].update(objective or {})
     cfg_path = tmp_path / "config.json"
     cfg_path.write_text(json.dumps(cfg))
 

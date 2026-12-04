@@ -316,7 +316,13 @@ if __name__ == "__main__":
     six = load("Oct-14-2026_results-skipper-001")
     fig_four_vs_six(cl, six, "four_vs_six.pdf")
     fig_hh_hl(six, "hh_hl.pdf")
-    fig_filmstrip(cl, "Oct-02-2026", [1, 4, 11, 25, 28], FOUR, "images_oct02.pdf")
-    fig_filmstrip(six, "Oct-14-2026", [1, 4, 13, 30, 50], SIX, "images_oct14.pdf")
-    fig_best_pair(cl, six, "images_best.pdf")
+    if os.path.isdir(os.path.join(DATA, "images", "Oct-14-2026")):
+        fig_filmstrip(cl, "Oct-02-2026", [1, 4, 11, 25, 28], FOUR, "images_oct02.pdf")
+        fig_filmstrip(six, "Oct-14-2026", [1, 4, 13, 30, 50], SIX, "images_oct14.pdf")
+        fig_best_pair(cl, six, "images_best.pdf")
+    else:
+        print("data/images/ not found: image figures (images_*.pdf) left as they are. "
+              "They need optimize_424, 427, 434, 448, 451.fz (Oct 2) in "
+              "data/images/Oct-02-2026/ and optimize_656, 659, 668, 685, 705.fz "
+              "(Oct 14) in data/images/Oct-14-2026/.")
     print("figures written")
